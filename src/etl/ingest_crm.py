@@ -26,7 +26,7 @@ def run() -> dict:
 
         # Dedupe by (email, program_code)
         df = df.drop_duplicates(
-            subset=["email", "program_code"]).reset_index(drop=True)
+            subset=["email", "program_code"], keep="last").reset_index(drop=True)
 
         with ENGINE.begin() as c:
             # Upsert students (email/external_id are UNIQUE in schema)
