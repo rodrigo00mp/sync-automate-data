@@ -7,8 +7,43 @@ from dotenv import load_dotenv
 from .etl.ingest_crm import run as run_ingest_crm
 from .etl.process_survey import run as run_process_survey
 
+from apscheduler.schedulers.background import BackgroundScheduler
+from apscheduler.triggers.cron import CronTrigger
+from datetime import timezone, datetime
+
 app = FastAPI(title="Data Sync & Quality Hub")
 ENGINE = create_engine(os.getenv("MYSQL_URI"), pool_pre_ping=True, future=True)
+
+SCHEDULER_ENABLED = os.getenv("SCHEDULER_ENABLED", "true").lower() == "true"
+scheduler = BackgroundScheduler(timezone="UTC")
+
+
+@app.on_event("startup")
+def startup():
+    if SCHEDULER_ENABLED:
+        scheduler.add_job(
+            run_ingest_crm,
+            CronTrigger(minute="5"),
+            id="crm ingest",
+            replace_existing=True,
+            misfire_grace_time=300,
+            coalesce=True
+        ),
+        scheduler.add_job(
+            run_process_survey,
+            CronTrigger(hour="6", minute="0"),
+            id="survey_process",
+            replace_existing=True,
+            misfire_grace_time=1800,
+            coalesce=True
+        )
+        scheduler.start()
+
+
+@app.on_event("shutdown")
+def shutdown():
+    if SCHEDULER_ENABLED and scheduler.running:
+        scheduler.shutdown(wait=False)
 
 
 @app.get("/health")
