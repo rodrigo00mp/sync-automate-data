@@ -1,0 +1,5 @@
+external_id,full_name,email,program_code,status
+S001,ana   lopez,Ana.Lopez@example.com,AI101,admitted
+S002,Juan Perez,JPerez@example.com,DS201,enrolled
+S003,MARIA GARCIA,m.garcia@example.com,AI101,admitted
+S001,Ana Lopez,ana.lopez@example.com,AI101,enrolled
