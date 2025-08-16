@@ -87,3 +87,24 @@ def cases_report():
                  FROM cases GROUP BY category, priority, status""")
         ).mappings().all()
     return {"data": [dict(r) for r in rows]}
+
+
+@app.get("/scheduler/status")
+def scheduler_status():
+    if not SCHEDULER_ENABLED:
+        return {"enabled": False, "jobs": []}
+
+    if not scheduler.running:
+        return {"enabled": True, "running": False, "jobs": []}
+
+    jobs = []
+    for j in scheduler.get_jobs():
+        jobs.append({
+            "id": j.id,
+            "trigger": str(j.trigger),
+            "next_run_time": j.next_run_time.isoformat() if j.next_run_time else None,
+            "max_instances": getattr(j, "max_instances", 1),
+            "coalesce": getattr(j, "coalesce", False),
+            "misfire_grace_time": getattr(j, "misfire_grace_time", None),
+        })
+    return {"enabled": True, "running": True, "jobs": jobs}
